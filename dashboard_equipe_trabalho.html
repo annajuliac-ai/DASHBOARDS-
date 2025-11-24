@@ -1,0 +1,764 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dashboard - Equipe & Projetos</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #f5f5f5;
+    }
+    header {
+      background: #1f2933;
+      color: white;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .container {
+      display: flex;
+      height: calc(100vh - 60px);
+    }
+    .sidebar {
+      width: 260px;
+      background: #ffffff;
+      border-right: 1px solid #ddd;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .sidebar h2 {
+      font-size: 16px;
+      margin-top: 0;
+    }
+    .sidebar label {
+      display: block;
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    .sidebar select {
+      width: 100%;
+      padding: 4px;
+      margin-top: 4px;
+      font-size: 13px;
+    }
+    .main {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .tabs {
+      margin-bottom: 12px;
+    }
+    .tab-button {
+      display: inline-block;
+      padding: 8px 12px;
+      margin-right: 6px;
+      margin-bottom: 6px;
+      border-radius: 16px;
+      border: 1px solid #888;
+      background: #fff;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .tab-button.active {
+      background: #1f2933;
+      color: #fff;
+      border-color: #1f2933;
+    }
+    .tab-content {
+      display: none;
+    }
+    .tab-content.active {
+      display: block;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      grid-gap: 16px;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .card h3 {
+      font-size: 14px;
+      margin: 4px 4px 8px 4px;
+    }
+    .chart {
+      width: 100%;
+      height: 280px;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px,1fr));
+      grid-gap: 12px;
+      margin-bottom: 12px;
+    }
+    .kpi {
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      font-size: 13px;
+    }
+    .kpi-title {
+      color: #555;
+      font-size: 12px;
+    }
+    .kpi-value {
+      font-size: 18px;
+      font-weight: bold;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Dashboard de Equipe & Projetos</h1>
+  <div style="font-size:12px;opacity:0.8;">Base: equipe_trabalho.xlsx</div>
+</header>
+<div class="container">
+  <aside class="sidebar">
+    <h2>Filtros</h2>
+    <label for="departamentoFilter">Departamento</label>
+    <select id="departamentoFilter">
+      <option value="">Todos</option>
+    </select>
+
+    <label for="cargoFilter">Cargo</label>
+    <select id="cargoFilter">
+      <option value="">Todos</option>
+    </select>
+
+    <label for="colaboradorFilter">Colaborador</label>
+    <select id="colaboradorFilter">
+      <option value="">Todos</option>
+    </select>
+
+    <label for="projetoFilter">Projeto</label>
+    <select id="projetoFilter">
+      <option value="">Todos</option>
+    </select>
+
+    <label for="tipoContratoFilter">Tipo de contrato</label>
+    <select id="tipoContratoFilter">
+      <option value="">Todos</option>
+    </select>
+  </aside>
+  <main class="main">
+    <div class="tabs">
+      <button class="tab-button active" data-tab="visao-geral">Visão Geral</button>
+      <button class="tab-button" data-tab="pessoas">Pessoas & Estrutura</button>
+      <button class="tab-button" data-tab="performance">Performance</button>
+      <button class="tab-button" data-tab="projetos">Projetos & Orçamento</button>
+      <button class="tab-button" data-tab="alocacao">Alocação & Eficiência</button>
+    </div>
+
+    <section id="visao-geral" class="tab-content active">
+      <div class="kpis">
+        <div class="kpi">
+          <div class="kpi-title">Total de colaboradores</div>
+          <div class="kpi-value" id="kpi-colaboradores"></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-title">Total de projetos</div>
+          <div class="kpi-value" id="kpi-projetos"></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-title">Custo mensal estimado (R$)</div>
+          <div class="kpi-value" id="kpi-custo-mensal"></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-title">Orçamento total de projetos (R$)</div>
+          <div class="kpi-value" id="kpi-orcamento-total"></div>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <h3>Projetos por status</h3>
+          <div id="chart-projetos-status" class="chart"></div>
+        </div>
+        <div class="card">
+          <h3>Colaboradores por departamento</h3>
+          <div id="chart-colab-depto" class="chart"></div>
+        </div>
+        <div class="card">
+          <h3>Distribuição por tipo de contrato</h3>
+          <div id="chart-contrato" class="chart"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pessoas" class="tab-content">
+      <div class="grid">
+        <div class="card">
+          <h3>Distribuição por cargo</h3>
+          <div id="chart-cargo" class="chart"></div>
+        </div>
+        <div class="card">
+          <h3>Faixa salarial por departamento</h3>
+          <div id="chart-salario-depto" class="chart"></div>
+        </div>
+        <div class="card">
+          <h3>Admissões ao longo do tempo</h3>
+          <div id="chart-admissoes" class="chart"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="performance" class="tab-content">
+      <div class="grid">
+        <div class="card">
+          <h3>Entregas por colaborador</h3>
+          <div id="chart-entregas-colab" class="chart"></div>
+        </div>
+        <div class="card">
+          <h3>Avaliação média por colaborador</h3>
+          <div id="chart-avaliacao-colab" class="chart"></div>
+        </div>
+        <div class="card">
+          <h3>Entregas x Avaliação</h3>
+          <div id="chart-entregas-avaliacao" class="chart"></div>
+        </div>
+        <div class="card">
+          <h3>Horas trabalhadas por mês (total)</h3>
+          <div id="chart-horas-mes" class="chart"></div>
+        </div>
+        <div class="card">
+          <h3>Faltas por colaborador</h3>
+          <div id="chart-faltas-colab" class="chart"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="projetos" class="tab-content">
+      <div class="grid">
+        <div class="card">
+          <h3>Orçamento por departamento</h3>
+          <div id="chart-orcamento-depto" class="chart"></div>
+        </div>
+        <div class="card">
+          <h3>Timeline de projetos (simplificado)</h3>
+          <div id="chart-timeline-projetos" class="chart"></div>
+        </div>
+        <div class="card">
+          <h3>Projetos iniciados e término por mês</h3>
+          <div id="chart-inicio-fim-projetos" class="chart"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="alocacao" class="tab-content">
+      <div class="grid">
+        <div class="card">
+          <h3>Horas alocadas por projeto</h3>
+          <div id="chart-horas-projeto" class="chart"></div>
+        </div>
+        <div class="card">
+          <h3>Horas alocadas por colaborador</h3>
+          <div id="chart-horas-colab" class="chart"></div>
+        </div>
+        <div class="card">
+          <h3>Heatmap alocação (colaborador x projeto)</h3>
+          <div id="chart-heatmap-alocacao" class="chart"></div>
+        </div>
+        <div class="card">
+          <h3>Horas alocadas x Orçamento do projeto</h3>
+          <div id="chart-horas-orcamento" class="chart"></div>
+        </div>
+        <div class="card">
+          <h3>Salário x Entregas (eficiência por colaborador)</h3>
+          <div id="chart-salario-entregas" class="chart"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+  const colaboradores = [{"id_colaborador": 1, "nome": "Lucas Andrade", "cargo": "Analista Pleno", "departamento": "Operações", "data_admissao": "2021-03-10", "tipo_contrato": "CLT", "salário_mensal": 7200}, {"id_colaborador": 2, "nome": "Marina Souto", "cargo": "Coordenadora", "departamento": "RH", "data_admissao": "2019-08-01", "tipo_contrato": "CLT", "salário_mensal": 12000}, {"id_colaborador": 3, "nome": "Felipe Torres", "cargo": "Analista Júnior", "departamento": "Financeiro", "data_admissao": "2023-02-15", "tipo_contrato": "CLT", "salário_mensal": 4800}, {"id_colaborador": 4, "nome": "Juliana Martins", "cargo": "Especialista Sênior", "departamento": "TI", "data_admissao": "2018-10-22", "tipo_contrato": "PJ", "salário_mensal": 16000}, {"id_colaborador": 5, "nome": "André Ribeiro", "cargo": "Gerente", "departamento": "Operações", "data_admissao": "2017-05-03", "tipo_contrato": "CLT", "salário_mensal": 18500}, {"id_colaborador": 6, "nome": "Helena Duarte", "cargo": "Assistente", "departamento": "RH", "data_admissao": "2022-05-16", "tipo_contrato": "CLT", "salário_mensal": 3800}, {"id_colaborador": 7, "nome": "Tiago Gonçalves", "cargo": "Desenvolvedor", "departamento": "TI", "data_admissao": "2020-11-30", "tipo_contrato": "CLT", "salário_mensal": 9000}, {"id_colaborador": 8, "nome": "Paula Nascimento", "cargo": "Cientista de Dados", "departamento": "TI", "data_admissao": "2021-06-12", "tipo_contrato": "PJ", "salário_mensal": 14500}, {"id_colaborador": 9, "nome": "Renata Farias", "cargo": "Analista Pleno", "departamento": "Financeiro", "data_admissao": "2020-02-14", "tipo_contrato": "CLT", "salário_mensal": 6800}, {"id_colaborador": 10, "nome": "Roberto Lima", "cargo": "Coordenador", "departamento": "TI", "data_admissao": "2019-04-25", "tipo_contrato": "CLT", "salário_mensal": 12500}];
+  const projetos = [{"id_projeto": 101, "nome_projeto": "Implantação ERP", "departamento": "TI", "data_inicio": "2024-01-10", "data_fim_prevista": "2024-11-30", "status": "Em andamento", "orçamento_total": 800000}, {"id_projeto": 102, "nome_projeto": "Redução de Custos", "departamento": "Financeiro", "data_inicio": "2024-03-01", "data_fim_prevista": "2024-09-15", "status": "Concluído", "orçamento_total": 150000}, {"id_projeto": 103, "nome_projeto": "Programa Trainee", "departamento": "RH", "data_inicio": "2024-02-20", "data_fim_prevista": "2024-12-20", "status": "Em andamento", "orçamento_total": 250000}, {"id_projeto": 104, "nome_projeto": "Otimização Logística", "departamento": "Operações", "data_inicio": "2024-04-05", "data_fim_prevista": "2025-01-10", "status": "Em andamento", "orçamento_total": 500000}];
+  const performance = [{"id_colaborador": 1, "mês": "Jan", "entregas": 14, "avaliações": 8.5, "horas_trabalhadas": 168, "faltas": 0}, {"id_colaborador": 1, "mês": "Fev", "entregas": 13, "avaliações": 8.2, "horas_trabalhadas": 160, "faltas": 1}, {"id_colaborador": 1, "mês": "Mar", "entregas": 16, "avaliações": 9.0, "horas_trabalhadas": 172, "faltas": 0}, {"id_colaborador": 2, "mês": "Jan", "entregas": 10, "avaliações": 9.3, "horas_trabalhadas": 158, "faltas": 0}, {"id_colaborador": 2, "mês": "Fev", "entregas": 9, "avaliações": 8.8, "horas_trabalhadas": 162, "faltas": 0}, {"id_colaborador": 2, "mês": "Mar", "entregas": 12, "avaliações": 9.1, "horas_trabalhadas": 165, "faltas": 0}, {"id_colaborador": 3, "mês": "Jan", "entregas": 8, "avaliações": 7.0, "horas_trabalhadas": 170, "faltas": 2}, {"id_colaborador": 3, "mês": "Fev", "entregas": 7, "avaliações": 6.5, "horas_trabalhadas": 152, "faltas": 1}, {"id_colaborador": 3, "mês": "Mar", "entregas": 9, "avaliações": 7.8, "horas_trabalhadas": 168, "faltas": 0}];
+  const alocacao = [{"id_projeto": 101, "id_colaborador": 4, "horas_alocadas_mês": 40}, {"id_projeto": 101, "id_colaborador": 7, "horas_alocadas_mês": 60}, {"id_projeto": 101, "id_colaborador": 8, "horas_alocadas_mês": 50}, {"id_projeto": 102, "id_colaborador": 3, "horas_alocadas_mês": 20}, {"id_projeto": 102, "id_colaborador": 9, "horas_alocadas_mês": 40}, {"id_projeto": 103, "id_colaborador": 2, "horas_alocadas_mês": 30}, {"id_projeto": 103, "id_colaborador": 6, "horas_alocadas_mês": 50}, {"id_projeto": 104, "id_colaborador": 1, "horas_alocadas_mês": 20}, {"id_projeto": 104, "id_colaborador": 5, "horas_alocadas_mês": 60}];
+
+
+  const colabById = Object.fromEntries(colaboradores.map(c => [c.id_colaborador, c]));
+  const projById = Object.fromEntries(projetos.map(p => [p.id_projeto, p]));
+
+  function unique(arr) {
+    return Array.from(new Set(arr.filter(v => v !== undefined && v !== null)));
+  }
+
+  function formatMoney(x) {
+    if (x === null || x === undefined || isNaN(x)) return "-";
+    return x.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  }
+
+  function applyFilters() {
+    const dep = document.getElementById('departamentoFilter').value;
+    const cargo = document.getElementById('cargoFilter').value;
+    const colabIdStr = document.getElementById('colaboradorFilter').value;
+    const projetoIdStr = document.getElementById('projetoFilter').value;
+    const tipoContrato = document.getElementById('tipoContratoFilter').value;
+
+    const colabId = colabIdStr ? parseInt(colabIdStr) : null;
+    const projetoId = projetoIdStr ? parseInt(projetoIdStr) : null;
+
+    let colabs = colaboradores.slice();
+    if (dep) colabs = colabs.filter(c => c.departamento === dep);
+    if (cargo) colabs = colabs.filter(c => c.cargo === cargo);
+    if (tipoContrato) colabs = colabs.filter(c => c.tipo_contrato === tipoContrato);
+    if (colabId) colabs = colabs.filter(c => c.id_colaborador === colabId);
+
+    const allowedColabIds = new Set(colabs.map(c => c.id_colaborador));
+
+    let projs = projetos.slice();
+    if (dep) projs = projs.filter(p => p.departamento === dep);
+    if (projetoId) projs = projs.filter(p => p.id_projeto === projetoId);
+
+    const allowedProjIds = new Set(projs.map(p => p.id_projeto));
+
+    let perf = performance.filter(p => allowedColabIds.has(p.id_colaborador));
+    let aloc = alocacao.filter(a => allowedColabIds.has(a.id_colaborador) && allowedProjIds.has(a.id_projeto));
+
+    updateKPIs(colabs, projs);
+    drawVisaoGeral(colabs, projs);
+    drawPessoas(colabs);
+    drawPerformance(colabs, perf);
+    drawProjetos(projs);
+    drawAlocacao(colabs, projs, perf, aloc);
+  }
+
+  function updateKPIs(colabs, projs) {
+    const totalColabs = colabs.length;
+    const totalProjs = projs.length;
+
+    const custoMensal = colabs.reduce((sum, c) => sum + (parseFloat(c["salário_mensal"]) || 0), 0);
+    const orcamentoTotal = projs.reduce((sum, p) => sum + (parseFloat(p["orcamento_estimado"]) || 0), 0);
+
+    document.getElementById('kpi-colaboradores').textContent = totalColabs;
+    document.getElementById('kpi-projetos').textContent = totalProjs;
+    document.getElementById('kpi-custo-mensal').textContent = "R$ " + formatMoney(custoMensal);
+    document.getElementById('kpi-orcamento-total').textContent = "R$ " + formatMoney(orcamentoTotal);
+  }
+
+  function drawVisaoGeral(colabs, projs) {
+    const statusCounts = {};
+    projs.forEach(p => {
+      const st = p.status || "Sem status";
+      statusCounts[st] = (statusCounts[st] || 0) + 1;
+    });
+    Plotly.newPlot('chart-projetos-status', [{
+      type: 'bar',
+      x: Object.keys(statusCounts),
+      y: Object.values(statusCounts)
+    }], {
+      margin: { t: 20, l: 40, r: 10, b: 40 }
+    }, {displayModeBar: false});
+
+    const deptCounts = {};
+    colabs.forEach(c => {
+      const d = c.departamento || "Sem depto";
+      deptCounts[d] = (deptCounts[d] || 0) + 1;
+    });
+    Plotly.newPlot('chart-colab-depto', [{
+      type: 'bar',
+      x: Object.keys(deptCounts),
+      y: Object.values(deptCounts)
+    }], {
+      margin: { t: 20, l: 40, r: 10, b: 80 },
+      xaxis: { tickangle: -30 }
+    }, {displayModeBar: false});
+
+    const contratoCounts = {};
+    colabs.forEach(c => {
+      const t = c.tipo_contrato || "N/A";
+      contratoCounts[t] = (contratoCounts[t] || 0) + 1;
+    });
+    Plotly.newPlot('chart-contrato', [{
+      type: 'pie',
+      labels: Object.keys(contratoCounts),
+      values: Object.values(contratoCounts),
+      hole: 0.4
+    }], {
+      margin: { t: 20, l: 10, r: 10, b: 10 }
+    }, {displayModeBar: false});
+  }
+
+  function drawPessoas(colabs) {
+    const cargoCounts = {};
+    colabs.forEach(c => {
+      const cg = c.cargo || "Sem cargo";
+      cargoCounts[cg] = (cargoCounts[cg] || 0) + 1;
+    });
+    Plotly.newPlot('chart-cargo', [{
+      type: 'bar',
+      x: Object.keys(cargoCounts),
+      y: Object.values(cargoCounts)
+    }], {
+      margin: { t: 20, l: 40, r: 10, b: 80 },
+      xaxis: { tickangle: -30 }
+    }, {displayModeBar: false});
+
+    const salPorDepto = {};
+    colabs.forEach(c => {
+      const d = c.departamento || "Sem depto";
+      const sal = parseFloat(c["salário_mensal"]) || 0;
+      if (!salPorDepto[d]) salPorDepto[d] = [];
+      salPorDepto[d].push(sal);
+    });
+    const boxTraces = Object.keys(salPorDepto).map(d => ({
+      type: 'box',
+      name: d,
+      y: salPorDepto[d]
+    }));
+    Plotly.newPlot('chart-salario-depto', boxTraces, {
+      margin: { t: 20, l: 40, r: 10, b: 80 }
+    }, {displayModeBar: false});
+
+    const admPorMes = {};
+    colabs.forEach(c => {
+      const dt = c.data_admissao;
+      if (dt) {
+        const mes = dt.slice(0,7);
+        admPorMes[mes] = (admPorMes[mes] || 0) + 1;
+      }
+    });
+    const meses = Object.keys(admPorMes).sort();
+    Plotly.newPlot('chart-admissoes', [{
+      type: 'scatter',
+      mode: 'lines+markers',
+      x: meses,
+      y: meses.map(m => admPorMes[m])
+    }], {
+      margin: { t: 20, l: 40, r: 10, b: 60 }
+    }, {displayModeBar: false});
+  }
+
+  function drawPerformance(colabs, perf) {
+    const colabIds = unique(perf.map(p => p.id_colaborador));
+    const nomeById = Object.fromEntries(colabs.map(c => [c.id_colaborador, c.nome]));
+
+    const entregas = {};
+    const avalSum = {};
+    const avalCount = {};
+    const horasPorMes = {};
+    const faltas = {};
+    perf.forEach(p => {
+      const id = p.id_colaborador;
+      entregas[id] = (entregas[id] || 0) + (p.entregas || 0);
+      avalSum[id] = (avalSum[id] || 0) + (p.avaliacoes || 0);
+      avalCount[id] = (avalCount[id] || 0) + 1;
+      const mes = p.mês;
+      horasPorMes[mes] = (horasPorMes[mes] || 0) + (p.horas_trabalhadas || 0);
+      faltas[id] = (faltas[id] || 0) + (p.faltas || 0);
+    });
+
+    const nomes = colabIds.map(id => nomeById[id] || ("ID " + id));
+    const totalEntregas = colabIds.map(id => entregas[id] || 0);
+    Plotly.newPlot('chart-entregas-colab', [{
+      type: 'bar',
+      x: nomes,
+      y: totalEntregas
+    }], {
+      margin: { t: 20, l: 40, r: 10, b: 80 },
+      xaxis: { tickangle: -30 }
+    }, {displayModeBar: false});
+
+    const mediasAval = colabIds.map(id => (avalSum[id] || 0) / (avalCount[id] || 1));
+    Plotly.newPlot('chart-avaliacao-colab', [{
+      type: 'bar',
+      x: nomes,
+      y: mediasAval
+    }], {
+      margin: { t: 20, l: 40, r: 10, b: 80 },
+      xaxis: { tickangle: -30 },
+      yaxis: { range: [0, 10] }
+    }, {displayModeBar: false});
+
+    Plotly.newPlot('chart-entregas-avaliacao', [{
+      type: 'scatter',
+      mode: 'markers',
+      x: mediasAval,
+      y: totalEntregas,
+      text: nomes
+    }], {
+      xaxis: { title: 'Avaliação média' },
+      yaxis: { title: 'Total de entregas' },
+      margin: { t: 20, l: 50, r: 10, b: 50 }
+    }, {displayModeBar: false});
+
+    const meses = Object.keys(horasPorMes);
+    Plotly.newPlot('chart-horas-mes', [{
+      type: 'scatter',
+      mode: 'lines+markers',
+      x: meses,
+      y: meses.map(m => horasPorMes[m])
+    }], {
+      margin: { t: 20, l: 40, r: 10, b: 50 }
+    }, {displayModeBar: false});
+
+    const faltasVals = colabIds.map(id => faltas[id] || 0);
+    Plotly.newPlot('chart-faltas-colab', [{
+      type: 'bar',
+      x: nomes,
+      y: faltasVals
+    }], {
+      margin: { t: 20, l: 40, r: 10, b: 80 },
+      xaxis: { tickangle: -30 }
+    }, {displayModeBar: false});
+  }
+
+  function drawProjetos(projs) {
+    const orcPorDepto = {};
+    projs.forEach(p => {
+      const d = p.departamento || "Sem depto";
+      const orc = parseFloat(p.orcamento_estimado) || 0;
+      orcPorDepto[d] = (orcPorDepto[d] || 0) + orc;
+    });
+    Plotly.newPlot('chart-orcamento-depto', [{
+      type: 'bar',
+      x: Object.keys(orcPorDepto),
+      y: Object.values(orcPorDepto)
+    }], {
+      margin: { t: 20, l: 40, r: 10, b: 80 },
+      xaxis: { tickangle: -30 }
+    }, {displayModeBar: false});
+
+    const nomes = projs.map(p => p.nome_projeto);
+    const start = projs.map(p => p.data_inicio);
+    const end = projs.map(p => p.data_fim_prevista || p.data_fim_real || p.data_inicio);
+    const durations = start.map((s, i) => {
+      const e = end[i];
+      if (!s || !e) return 0;
+      const ds = new Date(s);
+      const de = new Date(e);
+      return (de - ds) / (1000*60*60*24);
+    });
+    Plotly.newPlot('chart-timeline-projetos', [{
+      type: 'bar',
+      orientation: 'h',
+      x: durations,
+      y: nomes,
+      base: start.map(s => s || null),
+      hovertemplate: '%{y}<br>Início: %{base}<br>Duração (dias): %{x}<extra></extra>'
+    }], {
+      margin: { t: 20, l: 120, r: 10, b: 40 },
+      xaxis: { title: 'Dias de duração (aprox.)' }
+    }, {displayModeBar: false});
+
+    const inicioPorMes = {};
+    const fimPorMes = {};
+    projs.forEach(p => {
+      const di = p.data_inicio;
+      if (di) {
+        const mi = di.slice(0,7);
+        inicioPorMes[mi] = (inicioPorMes[mi] || 0) + 1;
+      }
+      const df = p.data_fim_prevista || p.data_fim_real;
+      if (df) {
+        const mf = df.slice(0,7);
+        fimPorMes[mf] = (fimPorMes[mf] || 0) + 1;
+      }
+    });
+    const meses = unique(Object.keys(inicioPorMes).concat(Object.keys(fimPorMes))).sort();
+    Plotly.newPlot('chart-inicio-fim-projetos', [
+      {
+        type: 'scatter',
+        mode: 'lines+markers',
+        name: 'Iniciados',
+        x: meses,
+        y: meses.map(m => inicioPorMes[m] || 0)
+      },
+      {
+        type: 'scatter',
+        mode: 'lines+markers',
+        name: 'Finalizados',
+        x: meses,
+        y: meses.map(m => fimPorMes[m] || 0)
+      }
+    ], {
+      margin: { t: 20, l: 40, r: 10, b: 60 }
+    }, {displayModeBar: false});
+  }
+
+  function drawAlocacao(colabs, projs, perf, aloc) {
+    const horasProj = {};
+    aloc.forEach(a => {
+      horasProj[a.id_projeto] = (horasProj[a.id_projeto] || 0) + (a.horas_alocadas_mês || 0);
+    });
+    const projIds = Object.keys(horasProj).map(id => parseInt(id));
+    const projNomes = projIds.map(id => (projById[id] && projById[id].nome_projeto) || ("ID " + id));
+    Plotly.newPlot('chart-horas-projeto', [{
+      type: 'bar',
+      x: projNomes,
+      y: projIds.map(id => horasProj[id])
+    }], {
+      margin: { t: 20, l: 40, r: 10, b: 80 },
+      xaxis: { tickangle: -30 }
+    }, {displayModeBar: false});
+
+    const horasColab = {};
+    aloc.forEach(a => {
+      horasColab[a.id_colaborador] = (horasColab[a.id_colaborador] || 0) + (a.horas_alocadas_mês || 0);
+    });
+    const colabIds = Object.keys(horasColab).map(id => parseInt(id));
+    const nomeById = Object.fromEntries(colabs.map(c => [c.id_colaborador, c.nome]));
+    const colabNomes = colabIds.map(id => nomeById[id] || ("ID " + id));
+    Plotly.newPlot('chart-horas-colab', [{
+      type: 'bar',
+      x: colabNomes,
+      y: colabIds.map(id => horasColab[id])
+    }], {
+      margin: { t: 20, l: 40, r: 10, b: 80 },
+      xaxis: { tickangle: -30 }
+    }, {displayModeBar: false});
+
+    const colabList = unique(aloc.map(a => a.id_colaborador));
+    const projList = unique(aloc.map(a => a.id_projeto));
+    const z = colabList.map(cid => projList.map(pid => 0));
+    aloc.forEach(a => {
+      const r = colabList.indexOf(a.id_colaborador);
+      const c = projList.indexOf(a.id_projeto);
+      if (r >= 0 && c >= 0) z[r][c] += (a.horas_alocadas_mês || 0);
+    });
+    const colabLabels = colabList.map(id => nomeById[id] || ("ID " + id));
+    const projLabels = projList.map(id => (projById[id] && projById[id].nome_projeto) || ("ID " + id));
+    Plotly.newPlot('chart-heatmap-alocacao', [{
+      type: 'heatmap',
+      z: z,
+      x: projLabels,
+      y: colabLabels,
+      hovertemplate: 'Colaborador: %{y}<br>Projeto: %{x}<br>Horas: %{z}<extra></extra>'
+    }], {
+      margin: { t: 20, l: 120, r: 10, b: 80 }
+    }, {displayModeBar: false});
+
+    const xHoras = [];
+    const yOrc = [];
+    projIds.forEach(id => {
+      const p = projById[id];
+      if (!p) return;
+      const orc = parseFloat(p.orcamento_estimado) || 0;
+      const h = horasProj[id] || 0;
+      xHoras.push(h);
+      yOrc.push(orc);
+    });
+    Plotly.newPlot('chart-horas-orcamento', [{
+      type: 'scatter',
+      mode: 'markers',
+      x: xHoras,
+      y: yOrc,
+      text: projIds.map(id => (projById[id] && projById[id].nome_projeto) || ("ID " + id))
+    }], {
+      xaxis: { title: 'Horas alocadas (mês)' },
+      yaxis: { title: 'Orçamento estimado (R$)' },
+      margin: { t: 20, l: 60, r: 10, b: 50 }
+    }, {displayModeBar: false});
+
+    const entregasColab = {};
+    perf.forEach(p => {
+      entregasColab[p.id_colaborador] = (entregasColab[p.id_colaborador] || 0) + (p.entregas || 0);
+    });
+    const salarioById = Object.fromEntries(colabs.map(c => [c.id_colaborador, parseFloat(c["salário_mensal"]) || 0]));
+    const xSal = [];
+    const yEnt = [];
+    const txt = [];
+    colabIds.forEach(id => {
+      xSal.push(salarioById[id] || 0);
+      yEnt.push(entregasColab[id] || 0);
+      txt.push(nomeById[id] || ("ID " + id));
+    });
+    Plotly.newPlot('chart-salario-entregas', [{
+      type: 'scatter',
+      mode: 'markers',
+      x: xSal,
+      y: yEnt,
+      text: txt
+    }], {
+      xaxis: { title: 'Salário mensal (R$)' },
+      yaxis: { title: 'Total de entregas' },
+      margin: { t: 20, l: 60, r: 10, b: 50 }
+    }, {displayModeBar: false});
+  }
+
+  function initFilters() {
+    const depSel = document.getElementById('departamentoFilter');
+    unique(colaboradores.map(c => c.departamento)).forEach(d => {
+      const opt = document.createElement('option');
+      opt.value = d;
+      opt.textContent = d;
+      depSel.appendChild(opt);
+    });
+
+    const cargoSel = document.getElementById('cargoFilter');
+    unique(colaboradores.map(c => c.cargo)).forEach(cg => {
+      const opt = document.createElement('option');
+      opt.value = cg;
+      opt.textContent = cg;
+      cargoSel.appendChild(opt);
+    });
+
+    const colabSel = document.getElementById('colaboradorFilter');
+    colaboradores.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id_colaborador;
+      opt.textContent = c.nome;
+      colabSel.appendChild(opt);
+    });
+
+    const projSel = document.getElementById('projetoFilter');
+    projetos.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.id_projeto;
+      opt.textContent = p.nome_projeto;
+      projSel.appendChild(opt);
+    });
+
+    const tipoSel = document.getElementById('tipoContratoFilter');
+    unique(colaboradores.map(c => c.tipo_contrato)).forEach(t => {
+      const opt = document.createElement('option');
+      opt.value = t;
+      opt.textContent = t;
+      tipoSel.appendChild(opt);
+    });
+
+    ['departamentoFilter','cargoFilter','colaboradorFilter','projetoFilter','tipoContratoFilter']
+      .forEach(id => document.getElementById(id).addEventListener('change', applyFilters));
+  }
+
+  function initTabs() {
+    const buttons = document.querySelectorAll('.tab-button');
+    const tabs = document.querySelectorAll('.tab-content');
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        buttons.forEach(b => b.classList.remove('active'));
+        tabs.forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+        applyFilters();
+      });
+    });
+  }
+
+  window.addEventListener('load', () => {
+    initFilters();
+    initTabs();
+    applyFilters();
+  });
+</script>
+
+</body>
+</html>
